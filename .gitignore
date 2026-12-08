@@ -1,4 +1,8 @@
-report_assets/pages/
+Food_Freshness_KNN_Report.docx
+Food_Freshness_KNN_Report.pdf
+make_diagrams.py
+build_report.py
+report_assets/
 __pycache__/
 *.pyc
 .DS_Store

@@ -1,6 +1,6 @@
 # ColdChain // KNN — Food Freshness Classification Edge AI Demo
 
-An interactive, client-side **K-Nearest Neighbors (KNN)** cold-chain telemetry analytics demo and accompanying technical report for classifying perishable food inventory into **Fresh**, **Spoiling**, and **Spoiled** states using **Gas VOC/NH₃ (ppm)**, **Temperature (°C)**, and **Relative Humidity (%RH)** readings.
+An interactive, client-side **K-Nearest Neighbors (KNN)** cold-chain telemetry analytics demo for classifying perishable food inventory into **Fresh**, **Spoiling**, and **Spoiled** states using **Gas VOC/NH₃ (ppm)**, **Temperature (°C)**, and **Relative Humidity (%RH)** readings.
 
 ## Features
 
@@ -32,6 +32,7 @@ Then visit `http://localhost:8765`.
 
 ## Repository Contents
 
-- `index.html`, `styles.css`, `knn.js`, `app.js` — Interactive ColdChain // KNN web application
-- `Food_Freshness_KNN_Report.docx` / `Food_Freshness_KNN_Report.pdf` — 7-page assignment report with block diagrams and screenshots
-- `make_diagrams.py`, `build_report.py`, `report_assets/` — Reproducible block diagram and report generation scripts
+- `index.html` — Application layout across the 4 assignment modules
+- `styles.css` — Sloped editorial-industrial theme (`Syne`, `Epilogue`, `Azeret Mono`)
+- `knn.js` — Client-side KNN classifier, normalizer, dataset generator, and evaluation engine
+- `app.js` — Interactive charts, decision canvas probe, edge simulator, and live stream controller
