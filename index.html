@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ColdChain KNN // Food Freshness Edge Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500;600;700&family=Epilogue:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Hidden SVG clip/mask definitions for crisp adjacent cutouts -->
+  <svg width="0" height="0" style="position: absolute;" aria-hidden="true">
+    <defs>
+      <mask id="wedge-notch-mask" maskContentUnits="objectBoundingBox">
+        <rect width="1" height="1" fill="white"></rect>
+        <polygon points="0.25,0 1.05,0 1.05,1" fill="black"></polygon>
+      </mask>
+    </defs>
+  </svg>
+
+  <!-- Sticky Architectural Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand">
+        <span class="brand-glyph" aria-hidden="true">◆</span>
+        <span class="brand-text">COLDCHAIN<span class="brand-slash">//</span>KNN</span>
+      </a>
+
+      <nav class="top-nav" aria-label="Assignment sections">
+        <a href="#sec-data" class="nav-pill"><span>01 Data &amp; Prep</span> <span class="weight-tag">3</span></a>
+        <a href="#sec-analytics" class="nav-pill"><span>02 KNN Analytics</span> <span class="weight-tag">5</span></a>
+        <a href="#sec-edge" class="nav-pill"><span>03 Edge Arch</span> <span class="weight-tag">4</span></a>
+        <a href="#sec-stream" class="nav-pill nav-pill-live"><span class="live-dot" aria-hidden="true"></span> <span>04 Live Stream</span></a>
+      </nav>
+
+      <div class="commodity-picker">
+        <label for="commodity-select" class="sr-only">Food Commodity Profile</label>
+        <select id="commodity-select" class="select-control">
+          <option value="salmon">Atlantic Salmon Fillet</option>
+          <option value="spinach">Baby Spinach Crate</option>
+          <option value="milk">Pasteurized Whole Milk</option>
+          <option value="strawberries">Strawberries Pallet</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO BAND (Dark Obsidian) -->
+    <section class="band band-hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="kicker-row">
+            <span class="kicker-badge">FOOD INDUSTRY EDGE TELEMETRY</span>
+            <span class="kicker-mono" id="hero-sensor-note">MQ-135 TVB-N / NH3 + BME280</span>
+          </div>
+          <h1 class="hero-title">Food Freshness Classification</h1>
+          <p class="hero-lead">
+            End-to-end <strong>K-Nearest Neighbors</strong> pipeline classifying cold-chain inventory into
+            <span class="inline-state state-fresh">✓ Fresh</span>,
+            <span class="inline-state state-spoiling">◆ Spoiling</span>, and
+            <span class="inline-state state-spoiled">▲ Spoiled</span>
+            from live Gas VOC, Temperature, and Relative Humidity telemetry.
+          </p>
+          <div class="hero-actions">
+            <a href="#sec-stream" class="btn btn-primary">Launch Live Stream Demo</a>
+            <a href="#sec-analytics" class="btn btn-ghost">Inspect KNN Decision Space</a>
+          </div>
+        </div>
+
+        <!-- Adjacent-masked chamfered readout card (no text clipping!) -->
+        <div class="cutout-shell">
+          <div class="cutout-body hero-spec-card">
+            <div class="spec-header">
+              <span class="mono-label">ACTIVE COMMODITY PROFILE</span>
+              <span class="mono-pill" id="hero-ideal-temp">Ideal: 0.5 – 4.0 °C</span>
+            </div>
+            <h2 class="spec-title" id="hero-commodity-name">Atlantic Salmon Fillet</h2>
+            <dl class="spec-metrics">
+              <div class="spec-row">
+                <dt>Gas (VOC / NH₃)</dt>
+                <dd id="hero-gas-thresh">Warn ≥ 240 ppm · Crit ≥ 490 ppm</dd>
+              </div>
+              <div class="spec-row">
+                <dt>Temperature</dt>
+                <dd id="hero-temp-thresh">Warn ≥ 5.5 °C · Crit ≥ 13.0 °C</dd>
+              </div>
+              <div class="spec-row">
+                <dt>Model Accuracy</dt>
+                <dd id="hero-acc-summary">Computing...</dd>
+              </div>
+            </dl>
+          </div>
+          <div class="cutout-accent" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <!-- Sloped Architectural Transition -->
+      <div class="slope-divider slope-to-paper" aria-hidden="true">
+        <svg viewBox="0 0 1440 90" preserveAspectRatio="none">
+          <polygon points="0,90 1440,12 1440,90" fill="#f3efe4"></polygon>
+          <line x1="0" y1="90" x2="1440" y2="12" stroke="#18d88b" stroke-width="3"></line>
+        </svg>
+      </div>
+    </section>
+
+    <!-- SECTION 01: DATA COLLECTION, SIMULATION & PREPARATION [3] -->
+    <section id="sec-data" class="band band-paper">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-index">
+            <span class="index-num">01</span>
+            <span class="rubric-chip">Rubric Weight: 3</span>
+          </div>
+          <div class="section-titles">
+            <h2>Data Collection, Simulation &amp; Preparation</h2>
+            <p>Stratified synthetic sensor batches with automated spike/NaN imputation, train-only scaler fitting (zero leakage), and 80/20 split.</p>
+          </div>
+        </div>
+
+        <!-- Controls Toolbar -->
+        <div class="control-strip control-strip-light">
+          <div class="ctrl-group">
+            <label for="sample-count">Batch Size</label>
+            <select id="sample-count" class="select-control select-light">
+              <option value="90">90 Samples (30/class)</option>
+              <option value="150" selected>150 Samples (50/class)</option>
+              <option value="240">240 Samples (80/class)</option>
+            </select>
+          </div>
+
+          <div class="ctrl-group">
+            <label for="noise-level">Sensor Overlap / Noise</label>
+            <select id="noise-level" class="select-control select-light">
+              <option value="0.65">Low Noise (0.65×)</option>
+              <option value="1.0" selected>Realistic Cold-Chain (1.0×)</option>
+              <option value="1.45">High Boundary Overlap (1.45×)</option>
+            </select>
+          </div>
+
+          <div class="ctrl-group">
+            <label for="scaler-mode">Feature Normalization</label>
+            <select id="scaler-mode" class="select-control select-light">
+              <option value="minmax" selected>Min-Max Scaling [0, 1]</option>
+              <option value="zscore">Z-Score Standardization (μ, σ)</option>
+              <option value="none">Unscaled Raw Units (Demo Pitfall)</option>
+            </select>
+          </div>
+
+          <div class="ctrl-actions">
+            <button type="button" id="btn-regen" class="btn btn-dark">Regenerate Batch</button>
+            <button type="button" id="btn-export-csv" class="btn btn-outline-dark">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="data-layout">
+          <!-- Left: Prep Summary & Scaler Table -->
+          <div class="panel panel-light">
+            <div class="panel-header">
+              <h3>Preparation &amp; Hygiene Pipeline</h3>
+              <span class="mono-tag" id="prep-split-tag">120 Train / 30 Test</span>
+            </div>
+
+            <div class="kpi-mini-grid">
+              <div class="kpi-mini">
+                <span class="kpi-label">✓ Fresh</span>
+                <strong class="kpi-val" id="count-fresh">50</strong>
+              </div>
+              <div class="kpi-mini">
+                <span class="kpi-label">◆ Spoiling</span>
+                <strong class="kpi-val" id="count-spoiling">50</strong>
+              </div>
+              <div class="kpi-mini">
+                <span class="kpi-label">▲ Spoiled</span>
+                <strong class="kpi-val" id="count-spoiled">50</strong>
+              </div>
+              <div class="kpi-mini">
+                <span class="kpi-label">Cleaned Glitches</span>
+                <strong class="kpi-val" id="count-glitches">6</strong>
+              </div>
+            </div>
+
+            <h4 class="sub-heading">Train-Split Feature Bounds (Fitted Before Inference)</h4>
+            <div class="table-wrap">
+              <table class="data-table data-table-light">
+                <thead>
+                  <tr>
+                    <th>Feature</th>
+                    <th>Min</th>
+                    <th>Max</th>
+                    <th>Mean (μ)</th>
+                    <th>Std (σ)</th>
+                  </tr>
+                </thead>
+                <tbody id="scaler-stats-body"></tbody>
+              </table>
+            </div>
+
+            <div class="prep-callout" id="prep-callout">
+              <strong>Why normalize?</strong> Gas spans ~800 ppm while Temperature spans ~25 °C. Without scaling, Euclidean distance ignores temperature drifts.
+            </div>
+          </div>
+
+          <!-- Right: Sample Inspector Table -->
+          <div class="panel panel-light">
+            <div class="panel-header">
+              <h3>Sensor Batch Preview</h3>
+              <div class="segmented" role="group" aria-label="Table value format">
+                <button type="button" class="seg-btn active" data-view="raw" id="btn-view-raw">Raw Units</button>
+                <button type="button" class="seg-btn" data-view="norm" id="btn-view-norm">Normalized</button>
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table data-table-light">
+                <thead>
+                  <tr>
+                    <th>Sample ID</th>
+                    <th>Gas</th>
+                    <th>Temp</th>
+                    <th>Humidity</th>
+                    <th>Prep</th>
+                    <th>Class</th>
+                  </tr>
+                </thead>
+                <tbody id="dataset-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sloped Transition to Dark Slate -->
+      <div class="slope-divider slope-to-slate" aria-hidden="true">
+        <svg viewBox="0 0 1440 90" preserveAspectRatio="none">
+          <polygon points="0,12 1440,90 0,90" fill="#111916"></polygon>
+          <line x1="0" y1="12" x2="1440" y2="90" stroke="#f59e0b" stroke-width="3"></line>
+        </svg>
+      </div>
+    </section>
+
+    <!-- SECTION 02: ANALYTICS IMPLEMENTATION (KNN) [5] -->
+    <section id="sec-analytics" class="band band-slate">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-index">
+            <span class="index-num">02</span>
+            <span class="rubric-chip rubric-amber">Rubric Weight: 5</span>
+          </div>
+          <div class="section-titles">
+            <h2>Analytics Implementation: K-Nearest Neighbors</h2>
+            <p>Tune K, distance metric, and vote weighting. Click anywhere inside the feature space below to run a live KNN query and trace its K nearest vectors.</p>
+          </div>
+        </div>
+
+        <!-- KNN Hyperparameters -->
+        <div class="control-strip control-strip-dark">
+          <div class="ctrl-group ctrl-slider">
+            <label for="knn-k">Neighbors (K): <strong id="knn-k-val" class="mono-accent">5</strong></label>
+            <input type="range" id="knn-k" min="1" max="15" step="2" value="5">
+          </div>
+
+          <div class="ctrl-group">
+            <label for="knn-metric">Distance Metric</label>
+            <select id="knn-metric" class="select-control">
+              <option value="euclidean" selected>Euclidean (L2)</option>
+              <option value="manhattan">Manhattan (L1)</option>
+            </select>
+          </div>
+
+          <div class="ctrl-group">
+            <label for="knn-weighting">Vote Weighting</label>
+            <select id="knn-weighting" class="select-control">
+              <option value="distance" selected>Inverse Distance (1/d)</option>
+              <option value="uniform">Uniform Majority</option>
+            </select>
+          </div>
+
+          <div class="ctrl-group">
+            <label for="plot-axes">2D Projection Plane</label>
+            <select id="plot-axes" class="select-control">
+              <option value="gas-temp" selected>Gas (ppm) vs Temp (°C)</option>
+              <option value="gas-humidity">Gas (ppm) vs Humidity (%)</option>
+              <option value="temp-humidity">Temp (°C) vs Humidity (%)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="analytics-grid">
+          <!-- Interactive Decision Boundary Canvas -->
+          <div class="panel panel-dark canvas-panel">
+            <div class="panel-header">
+              <div>
+                <h3>Interactive Decision Boundary &amp; Neighbor Vectors</h3>
+                <p class="panel-sub">Shaded regions = live KNN class boundary. Click or drag the crosshair probe to inspect K neighbors.</p>
+              </div>
+              <span class="mono-tag" id="probe-coords-tag">Probe: 330 ppm · 8.5 °C · 82%</span>
+            </div>
+
+            <div class="canvas-frame">
+              <canvas id="knn-canvas" width="760" height="460" role="img" aria-label="2D scatter plot of food freshness training samples with live KNN decision regions and lines to the K nearest neighbors"></canvas>
+            </div>
+
+            <div class="canvas-legend">
+              <span class="legend-item"><span class="dot dot-fresh" aria-hidden="true"></span> ✓ Fresh</span>
+              <span class="legend-item"><span class="dot dot-spoiling" aria-hidden="true"></span> ◆ Spoiling</span>
+              <span class="legend-item"><span class="dot dot-spoiled" aria-hidden="true"></span> ▲ Spoiled</span>
+              <span class="legend-item"><span class="dot dot-probe" aria-hidden="true"></span> ⊕ Active Query Probe</span>
+              <span class="legend-note" id="probe-prediction-pill">Prediction: Spoiling (86%)</span>
+            </div>
+          </div>
+
+          <!-- Right Column: Evaluation Metrics & Confusion Matrix -->
+          <div class="analytics-side">
+            <div class="panel panel-dark">
+              <div class="panel-header">
+                <h3>Test-Set Evaluation</h3>
+                <span class="mono-tag" id="eval-scaling-tag">Scaler: Min-Max</span>
+              </div>
+
+              <div class="eval-kpi-row">
+                <div class="eval-kpi">
+                  <span class="kpi-label">Test Accuracy</span>
+                  <strong class="eval-big" id="eval-accuracy">--%</strong>
+                </div>
+                <div class="eval-kpi">
+                  <span class="kpi-label">Macro F1</span>
+                  <strong class="eval-big" id="eval-f1">--</strong>
+                </div>
+                <div class="eval-kpi">
+                  <span class="kpi-label">Correct</span>
+                  <strong class="eval-big" id="eval-correct">--/--</strong>
+                </div>
+              </div>
+
+              <h4 class="sub-heading sub-heading-dark">3×3 Confusion Matrix (Actual vs Predicted)</h4>
+              <div class="table-wrap">
+                <table class="confusion-table" id="confusion-matrix">
+                  <thead>
+                    <tr>
+                      <th>Actual \ Pred</th>
+                      <th>✓ Fresh</th>
+                      <th>◆ Spoiling</th>
+                      <th>▲ Spoiled</th>
+                    </tr>
+                  </thead>
+                  <tbody id="confusion-body"></tbody>
+                </table>
+              </div>
+
+              <h4 class="sub-heading sub-heading-dark">Per-Class Precision / Recall / F1</h4>
+              <div id="per-class-bars" class="class-bars"></div>
+            </div>
+
+            <div class="panel panel-dark">
+              <div class="panel-header">
+                <h3>Probe's K Nearest Neighbors</h3>
+                <span class="mono-tag" id="probe-k-tag">K = 5</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table data-table-dark">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>ID</th>
+                      <th>Gas / T / RH</th>
+                      <th>Dist</th>
+                      <th>Class</th>
+                    </tr>
+                  </thead>
+                  <tbody id="probe-neighbors-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sloped Transition to Warm Bone -->
+      <div class="slope-divider slope-to-bone" aria-hidden="true">
+        <svg viewBox="0 0 1440 90" preserveAspectRatio="none">
+          <polygon points="0,90 1440,12 1440,90" fill="#eae3d2"></polygon>
+          <line x1="0" y1="90" x2="1440" y2="12" stroke="#111916" stroke-width="3"></line>
+        </svg>
+      </div>
+    </section>
+
+    <!-- SECTION 03: EDGE ANALYTICS & ARCHITECTURE [4] -->
+    <section id="sec-edge" class="band band-bone">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-index">
+            <span class="index-num">03</span>
+            <span class="rubric-chip rubric-ink">Rubric Weight: 4</span>
+          </div>
+          <div class="section-titles">
+            <h2>Edge Analytics &amp; Architecture</h2>
+            <p>Quantized KNN reference lookup runs directly on the cold-chain MCU gateway—delivering sub-2ms alerts and zero downtime during WAN outages.</p>
+          </div>
+        </div>
+
+        <!-- Deployment Mode & Outage Controls -->
+        <div class="control-strip control-strip-light">
+          <div class="ctrl-group">
+            <span class="ctrl-label">Execution Topology</span>
+            <div class="segmented" role="group" aria-label="Deployment architecture mode">
+              <button type="button" class="seg-btn active" data-arch="edge">Edge-Only MCU</button>
+              <button type="button" class="seg-btn" data-arch="hybrid">Hybrid Edge + Cloud</button>
+              <button type="button" class="seg-btn" data-arch="cloud">Cloud-Only Polling</button>
+            </div>
+          </div>
+
+          <div class="ctrl-actions">
+            <button type="button" id="btn-toggle-outage" class="btn btn-warn">Simulate Cloud Link Outage</button>
+          </div>
+        </div>
+
+        <!-- Sloped Edge-to-Cloud Pipeline Diagram -->
+        <div class="arch-pipeline" id="arch-pipeline" data-mode="edge" data-outage="false">
+          <div class="arch-node">
+            <span class="node-step">STAGE 01 // SENSING</span>
+            <h3>Cold-Room Probe Array</h3>
+            <p>MQ-135 Gas + BME280 T/RH sampled at 1 Hz via I²C / ADC.</p>
+            <div class="node-meta">Payload: 12 bytes/frame</div>
+          </div>
+
+          <div class="arch-conduit" aria-hidden="true">
+            <div class="conduit-line"></div>
+            <span class="conduit-label">SPI / I²C</span>
+          </div>
+
+          <div class="arch-node arch-node-edge">
+            <span class="node-step">STAGE 02 // EDGE INFERENCE</span>
+            <h3>ESP32-S3 Edge Gateway</h3>
+            <p>Applies train-fit Min-Max LUT + integer-quantized KNN search locally.</p>
+            <div class="node-meta" id="edge-ram-meta">LUT RAM: 1.44 KB</div>
+          </div>
+
+          <div class="arch-conduit" aria-hidden="true">
+            <div class="conduit-line"></div>
+            <span class="conduit-label">GPIO &lt;2ms</span>
+          </div>
+
+          <div class="arch-node">
+            <span class="node-step">STAGE 03 // ACTUATION</span>
+            <h3>Local Relay &amp; Beacon</h3>
+            <p>Immediate chiller boost, audible siren, and pallet quarantine tag.</p>
+            <div class="node-meta" id="edge-actuation-meta">Status: Armed &amp; Local</div>
+          </div>
+
+          <div class="arch-conduit conduit-wan" id="wan-conduit" aria-hidden="true">
+            <div class="conduit-line"></div>
+            <span class="conduit-label" id="wan-conduit-label">MQTT TLS</span>
+          </div>
+
+          <div class="arch-node arch-node-cloud" id="cloud-node">
+            <span class="node-step">STAGE 04 // CLOUD SYNC</span>
+            <h3>Fleet Telemetry Broker</h3>
+            <p id="cloud-node-desc">Receives compressed state transitions &amp; batch audit summaries.</p>
+            <div class="node-meta" id="cloud-node-meta">Link: Connected (42 ms RTT)</div>
+          </div>
+        </div>
+
+        <!-- Edge Trade-off Benchmarks -->
+        <div class="edge-metrics-grid">
+          <div class="panel panel-light">
+            <span class="kpi-label">Decision Latency</span>
+            <strong class="edge-stat" id="edge-latency">1.4 ms</strong>
+            <p class="edge-note" id="edge-latency-note">On-device SRAM distance scan, no network round-trip.</p>
+          </div>
+          <div class="panel panel-light">
+            <span class="kpi-label">Uplink Bandwidth</span>
+            <strong class="edge-stat" id="edge-bandwidth">0.2 KB/hr</strong>
+            <p class="edge-note" id="edge-bandwidth-note">Only state-change alerts synced; 96% raw traffic pruned.</p>
+          </div>
+          <div class="panel panel-light">
+            <span class="kpi-label">KNN LUT Memory</span>
+            <strong class="edge-stat" id="edge-memory">1.41 KB</strong>
+            <p class="edge-note" id="edge-memory-note">Fits inside 512 KB ESP32 SRAM (&lt;0.3% utilization).</p>
+          </div>
+          <div class="panel panel-light">
+            <span class="kpi-label">Offline Resilience</span>
+            <strong class="edge-stat" id="edge-resilience">100% Autonomous</strong>
+            <p class="edge-note" id="edge-resilience-note">Local ring buffer stores 72 hrs of alerts during WAN loss.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sloped Transition to Control Room Obsidian -->
+      <div class="slope-divider slope-to-control" aria-hidden="true">
+        <svg viewBox="0 0 1440 90" preserveAspectRatio="none">
+          <polygon points="0,12 1440,90 0,90" fill="#090e0d"></polygon>
+          <line x1="0" y1="12" x2="1440" y2="90" stroke="#ef4444" stroke-width="3"></line>
+        </svg>
+      </div>
+    </section>
+
+    <!-- SECTION 04: REAL-TIME DEMONSTRATION (STREAM, DECISION, ALERT) -->
+    <section id="sec-stream" class="band band-control">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-index">
+            <span class="index-num">04</span>
+            <span class="rubric-chip rubric-red">Live Stream · Decision · Alert</span>
+          </div>
+          <div class="section-titles">
+            <h2>Real-Time Edge Demonstration</h2>
+            <p>Inject cold-chain faults or override probes manually to watch live KNN classification, vote margins, and alert escalation in real time.</p>
+          </div>
+        </div>
+
+        <!-- Hazard Banner (Visible & Sloped when Spoiling/Spoiled) -->
+        <div class="alert-banner" id="live-alert-banner" data-state="Fresh" role="status" aria-live="polite">
+          <div class="alert-stripe" aria-hidden="true"></div>
+          <div class="alert-banner-content">
+            <span class="alert-icon" id="banner-icon" aria-hidden="true">✓</span>
+            <div>
+              <strong id="banner-headline">COLD-CHAIN NOMINAL — BATCH CLASSIFIED FRESH</strong>
+              <span class="alert-sub" id="banner-sub">All telemetry within target shelf-life envelope. Local edge relay idle.</span>
+            </div>
+          </div>
+          <div class="alert-banner-meta">
+            <span class="mono-pill" id="banner-latency">Edge Infer: 1.2 ms</span>
+          </div>
+        </div>
+
+        <!-- Stream Toolbar -->
+        <div class="control-strip control-strip-dark">
+          <div class="ctrl-actions">
+            <button type="button" id="btn-stream-toggle" class="btn btn-primary">Pause Stream</button>
+            <button type="button" id="btn-audio-toggle" class="btn btn-ghost">Audio Alert: Off</button>
+          </div>
+
+          <div class="ctrl-group">
+            <label for="stream-speed">Stream Rate</label>
+            <select id="stream-speed" class="select-control">
+              <option value="1100" selected>1 Hz (Normal)</option>
+              <option value="550">2 Hz (Fast)</option>
+              <option value="250">4 Hz (Stress)</option>
+            </select>
+          </div>
+
+          <div class="ctrl-group">
+            <span class="ctrl-label">Scenario Injector</span>
+            <div class="scenario-btns">
+              <button type="button" class="btn-chip active" data-scenario="normal">Cold-Chain Normal</button>
+              <button type="button" class="btn-chip" data-scenario="drift">Cooling Failure Drift</button>
+              <button type="button" class="btn-chip" data-scenario="spike">Ammonia / Gas Spike</button>
+              <button type="button" class="btn-chip" data-scenario="manual">Manual Override</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stream-grid">
+          <!-- Left: Multi-channel Live Stream Chart + Manual Probe Sliders -->
+          <div class="panel panel-dark">
+            <div class="panel-header">
+              <h3>Live Telemetry Stream (Last 40 Frames)</h3>
+              <span class="mono-tag" id="stream-tick-tag">Frame #001</span>
+            </div>
+
+            <div class="live-readouts">
+              <div class="readout-box">
+                <span class="readout-label">GAS VOC / NH₃</span>
+                <strong class="readout-val" id="live-gas">140.0 <small>ppm</small></strong>
+              </div>
+              <div class="readout-box">
+                <span class="readout-label">TEMPERATURE</span>
+                <strong class="readout-val" id="live-temp">2.60 <small>°C</small></strong>
+              </div>
+              <div class="readout-box">
+                <span class="readout-label">HUMIDITY</span>
+                <strong class="readout-val" id="live-humidity">72.0 <small>%RH</small></strong>
+              </div>
+            </div>
+
+            <div class="canvas-frame">
+              <canvas id="stream-canvas" width="760" height="280" role="img" aria-label="Real-time scrolling line chart of gas, temperature, and humidity sensor readings"></canvas>
+            </div>
+
+            <!-- Manual Probe Sliders -->
+            <div class="manual-sliders" id="manual-sliders">
+              <div class="slider-item">
+                <label for="manual-gas">Manual Gas: <strong id="manual-gas-val">140 ppm</strong></label>
+                <input type="range" id="manual-gas" min="40" max="920" step="5" value="140">
+              </div>
+              <div class="slider-item">
+                <label for="manual-temp">Manual Temp: <strong id="manual-temp-val">2.6 °C</strong></label>
+                <input type="range" id="manual-temp" min="0" max="30" step="0.2" value="2.6">
+              </div>
+              <div class="slider-item">
+                <label for="manual-humidity">Manual Humidity: <strong id="manual-humidity-val">72 %</strong></label>
+                <input type="range" id="manual-humidity" min="45" max="98" step="1" value="72">
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Decision Engine & Alert Log -->
+          <div class="stream-side">
+            <div class="panel panel-dark decision-panel" id="decision-panel" data-state="Fresh">
+              <div class="panel-header">
+                <h3>KNN Edge Decision</h3>
+                <span class="mono-tag" id="decision-conf">Confidence: 100%</span>
+              </div>
+
+              <div class="verdict-box">
+                <span class="verdict-glyph" id="verdict-glyph" aria-hidden="true">✓</span>
+                <div>
+                  <div class="verdict-label" id="verdict-label">FRESH</div>
+                  <div class="verdict-action" id="verdict-action">Maintain cold storage &amp; standard dispatch.</div>
+                </div>
+              </div>
+
+              <h4 class="sub-heading sub-heading-dark">Neighbor Vote Distribution (<span id="vote-k-label">K=5</span>)</h4>
+              <div class="vote-bars" id="live-vote-bars"></div>
+            </div>
+
+            <div class="panel panel-dark">
+              <div class="panel-header">
+                <h3>Edge Alert &amp; Escalation Log</h3>
+                <button type="button" id="btn-clear-alerts" class="btn-mini">Clear</button>
+              </div>
+              <div class="alert-log" id="alert-log">
+                <div class="alert-empty">No spoilage alerts triggered yet. Inject a fault or drag manual sliders to test escalation.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>COLDCHAIN // KNN-LAB — Food Industry Freshness Classification Demo</span>
+      <span>Client-Side K-Nearest Neighbors · Real-Time Edge Telemetry Simulation</span>
+    </div>
+  </footer>
+
+  <script src="knn.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
